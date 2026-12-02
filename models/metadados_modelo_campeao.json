@@ -1,6 +1,6 @@
 {
   "modelo_campeao": "Regressao_Logistica_Temporal",
-  "gerado_em_utc": "2026-11-17T00:51:50.685393+00:00",
+  "gerado_em_utc": "2026-12-02T12:00:05.004262+00:00",
   "random_state": 42,
   "limiar_decisao_f1": 0.23,
   "atributos_numericos": [
@@ -31,5 +31,5 @@
     "ROC_AUC_Teste": 0.6167,
     "KS_Teste": 0.1677
   },
-  "sha256_modelo_campeao": "d5bbce7d35baca13daeba294dcbb945c06480c5f3d7ab9b78eef755754d75af1"
+  "sha256_modelo_campeao": "d0b81dcb523954c9056401bacb77e32d3f1c9d6ab8f824d83bf491dbc0a55e2f"
 }
