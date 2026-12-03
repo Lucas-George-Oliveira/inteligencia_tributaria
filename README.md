@@ -188,30 +188,30 @@ O painel lê diretamente as saídas do pipeline (`models/` e `data/processado/`)
 
 ## 5. Sprint 5 — Governança e Ética
 
-Portfólio completo organizado em [`docs/README.md`](docs/README.md), reunindo os três componentes do projeto (**MVP**, **Model Card** e **RIA**) e as travas ético-legais da LGPD[cite: 2].
+Portfólio completo organizado em [`docs/README.md`](docs/README.md), reunindo os três componentes do projeto (**MVP**, **Model Card** e **RIA**) e as travas ético-legais da LGPD.
 
 ### 5.1 Entregáveis Consolidados
 
 | Entregável | Documento / Módulo | Resumo Técnico e Evidências |
 | :--- | :--- | :--- |
-| **E1 — Model Card** | [`docs/model_card.md`](docs/model_card.md)<br>[`src/ml/model_card_metricas.py`](src/ml/model_card_metricas.py) | Padrão Mitchell et al. (2019). Documenta a `Regressao_Logistica_Temporal` (limiar `0,23`, ROC AUC `0,617`, Recall `0,739`, F1 `0,421`), usos proibidos, limitações dos dados sintéticos e disparidades por subgrupo[cite: 1]. |
-| **E2 — Relatório de Impacto Algorítmico (RIA)** | [`docs/RIA.md`](docs/RIA.md)<br>[`src/ml/ria_fairness_mitigacao.py`](src/ml/ria_fairness_mitigacao.py)<br>[`src/ml/ria_explicabilidade_shap.py`](src/ml/ria_explicabilidade_shap.py) | Mapeamento LGPD (Art. 7º, 11 e 37), auditoria e mitigação via *Fairlearn* (elevando a razão de paridade demográfica para `0,94` em renda, `0,87` em setor e `0,98` em tipo de imóvel), explicabilidade SHAP global/local (Art. 20 LGPD) e plano de auditoria contínua[cite: 1]. |
-| **E3 — Proteção do IPTU Social (`RNF01`)** | [`src/ml/protecao_iptu_social.py`](src/ml/protecao_iptu_social.py)<br>[`tests/test_iptu_social.py`](tests/test_iptu_social.py) | Exclusão determinística *fail-safe* dos grupos protegidos pela LC nº 285/2013, art. 20, II (**idosos**, **aposentados**, **pensionistas** e **PcD** de baixa renda) no preparo, no *scoring* e no painel[cite: 1]. |
-| **E4 — Portfólio Revisado** | [`docs/README.md`](docs/README.md)<br>[`docs/MVP.md`](docs/MVP.md) | Consolidação do MVP, Model Card e RIA em `/docs`, validação completa da suíte de testes (`pytest`) e reprodutibilidade via `requirements.txt`[cite: 2]. |
+| **E1 — Model Card** | [`docs/model_card.md`](docs/model_card.md)<br>[`src/ml/model_card_metricas.py`](src/ml/model_card_metricas.py) | Padrão Mitchell et al. (2019). Documenta a `Regressao_Logistica_Temporal` (limiar `0,23`, ROC AUC `0,617`, Recall `0,739`, F1 `0,421`), usos proibidos, limitações dos dados sintéticos e disparidades por subgrupo. |
+| **E2 — Relatório de Impacto Algorítmico (RIA)** | [`docs/RIA.md`](docs/RIA.md)<br>[`src/ml/ria_fairness_mitigacao.py`](src/ml/ria_fairness_mitigacao.py)<br>[`src/ml/ria_explicabilidade_shap.py`](src/ml/ria_explicabilidade_shap.py) | Mapeamento LGPD (Art. 7º, 11 e 37), auditoria e mitigação via *Fairlearn* (elevando a razão de paridade demográfica para `0,94` em renda, `0,87` em setor e `0,98` em tipo de imóvel), explicabilidade SHAP global/local (Art. 20 LGPD) e plano de auditoria contínua. |
+| **E3 — Proteção do IPTU Social (`RNF01`)** | [`src/ml/protecao_iptu_social.py`](src/ml/protecao_iptu_social.py)<br>[`tests/test_iptu_social.py`](tests/test_iptu_social.py) | Exclusão determinística *fail-safe* dos grupos protegidos pela LC nº 285/2013, art. 20, II (**idosos**, **aposentados**, **pensionistas** e **PcD** de baixa renda) no preparo, no *scoring* e no painel. |
+| **E4 — Portfólio Revisado** | [`docs/README.md`](docs/README.md)<br>[`docs/MVP.md`](docs/MVP.md) | Consolidação do MVP, Model Card e RIA em `/docs`, validação completa da suíte de testes (`pytest`) e reprodutibilidade via `requirements.txt`. |
 
 ### 5.2 Evidência da Proteção do IPTU Social (`RNF01`)
 
-`eh_grupo_protegido()` consome o indicador oficial do cadastro (`is_iptu_social`, `iptu_social` ou `boolean_is_iptu_social`) e o código do grupo (`grupo_iptu_social`: `idoso`, `aposentado`, `pensionista`, `pcd`). **Na dúvida, protege:** valores nulos ou inválidos retiram o registro da cobrança preditiva até revisão cadastral[cite: 1].
+`eh_grupo_protegido()` consome o indicador oficial do cadastro (`is_iptu_social`, `iptu_social` ou `boolean_is_iptu_social`) e o código do grupo (`grupo_iptu_social`: `idoso`, `aposentado`, `pensionista`, `pcd`). **Na dúvida, protege:** valores nulos ou inválidos retiram o registro da cobrança preditiva até revisão cadastral.
 
-* **Resultado na carteira sintética:** dos **1.393 beneficiários** presentes nos 20.000 registros, **0** aparecem nas saídas do modelo ou do painel; os **18.607** elegíveis permanecem escorados[cite: 1].
+* **Resultado na carteira sintética:** dos **1.393 beneficiários** presentes nos 20.000 registros, **0** aparecem nas saídas do modelo ou do painel; os **18.607** elegíveis permanecem escorados.
 
 ### 5.3 Divisão de Trabalho na Sprint 5
 
 | Integrante | Entregável | O que fez |
 | :--- | :--- | :--- |
-| Pedro Santos Magalhães Neto | E1 — Model Card | Redação completa do `docs/model_card.md` (Mitchell et al., 2019) e script de métricas/gráficos por subgrupo (`src/ml/model_card_metricas.py`)[cite: 1] |
-| Jacinto Pereira Brito, Geovana Souza Mendonça e Rafael Vieira Lima | E2 — Relatório de Impacto Algorítmico (RIA) | Mapeamento LGPD, auditoria e mitigação de *fairness* (`Fairlearn`), explicabilidade global/local (`SHAP`) e redação do `docs/RIA.md`[cite: 1] |
-| Lucas George Oliveira Nascimento | E3 e E4 — Proteção IPTU Social e Portfólio Revisado | Implementação da trava *fail-safe* (`src/ml/protecao_iptu_social.py`) com 70 testes (`tests/test_iptu_social.py`), organização final de `/docs` (`MVP.md`, `README.md`), revisão e merge dos PRs[cite: 1] |
+| Pedro Santos Magalhães Neto | E1 — Model Card | Redação completa do `docs/model_card.md` (Mitchell et al., 2019) e script de métricas/gráficos por subgrupo (`src/ml/model_card_metricas.py`)|
+| Jacinto Pereira Brito, Geovana Souza Mendonça e Rafael Vieira Lima | E2 — Relatório de Impacto Algorítmico (RIA) | Mapeamento LGPD, auditoria e mitigação de *fairness* (`Fairlearn`), explicabilidade global/local (`SHAP`) e redação do `docs/RIA.md` |
+| Lucas George Oliveira Nascimento | E3 e E4 — Proteção IPTU Social e Portfólio Revisado | Implementação da trava *fail-safe* (`src/ml/protecao_iptu_social.py`) com 70 testes (`tests/test_iptu_social.py`), organização final de `/docs` (`MVP.md`, `README.md`), revisão e merge dos PRs |
 
 ### 5.4 Como Reproduzir as Evidências da Sprint 5
 
