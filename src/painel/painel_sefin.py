@@ -23,7 +23,6 @@ import joblib
 import numpy as np
 import pandas as pd
 import streamlit as st
-from src.painel.assistente_sefin import renderizar_aba_assistente  # noqa: E402
 
 
 RAIZ = Path(__file__).resolve().parents[2]
@@ -40,6 +39,7 @@ from src.ml.scoring_recuperabilidade import (  # noqa: E402
     ATRIBUTOS_NUMERICOS,
     classificar_estrategia_sefin,
 )
+from src.painel.assistente_sefin import renderizar_aba_assistente  # noqa: E402
 from src.painel.auditoria import (  # noqa: E402
     carregar_decisoes_cobranca,
     carregar_historico_auditoria,
