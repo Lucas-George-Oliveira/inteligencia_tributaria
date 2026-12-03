@@ -5,6 +5,7 @@ __pycache__/
 .pytest_cache/
 data/bruto/ibge/
 data/bruto/ibge/
+data/auditoria_sefin.db
 
 # Sprint 4 - arquivos gerados pelos experimentos
 data/tratado/
