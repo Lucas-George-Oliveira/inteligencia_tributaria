@@ -38,3 +38,6 @@ lime                # Explicabilidade algorítmica exigida pela LGPD
 ipykernel
 nbconvert
 pytest
+
+google-genai
+python-dotenv

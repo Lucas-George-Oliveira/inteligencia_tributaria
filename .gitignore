@@ -6,6 +6,7 @@ __pycache__/
 data/bruto/ibge/
 data/bruto/ibge/
 data/auditoria_sefin.db
+.env
 
 # Sprint 4 - arquivos gerados pelos experimentos
 data/tratado/

@@ -11,6 +11,7 @@ from __future__ import annotations
 import os
 import re
 import unicodedata
+from pathlib import Path
 from typing import Any
 
 import pandas as pd
@@ -112,15 +113,37 @@ def _construir_resumo_contexto(df: pd.DataFrame, meta: dict[str, Any]) -> dict[s
     }
 
 
+RAIZ_PROJETO = Path(__file__).resolve().parents[2]
+
+
 def _consultar_llm_opcional(pergunta: str, ctx: dict[str, str]) -> str | None:
-    """Usa Gemini/OpenAI apenas se uma chave estiver configurada; caso contrário retorna None."""
+    """Usa Gemini se GEMINI_API_KEY estiver configurada; registra diagnóstico em caso de falha."""
+    try:
+        from dotenv import load_dotenv  # type: ignore
+
+        load_dotenv(dotenv_path=RAIZ_PROJETO / ".env", override=True)
+        load_dotenv(override=False)
+    except Exception:
+        pass
+
     api_key = os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY")
     if not api_key:
+        try:
+            api_key = st.secrets.get("GEMINI_API_KEY") or st.secrets.get("GOOGLE_API_KEY")
+        except Exception:
+            api_key = None
+
+    if not api_key:
+        st.session_state["_status_llm"] = f"Chave GEMINI_API_KEY não encontrada em {RAIZ_PROJETO / '.env'}"
         return None
 
     try:
         from google import genai  # type: ignore
+    except ImportError:
+        st.session_state["_status_llm"] = "Pacote 'google-genai' não instalado neste ambiente Python (.venv)."
+        return None
 
+    try:
         prompt_sistema = (
             "Você é o Assistente Institucional do Sistema de Inteligência Tributária da Sefin Palmas/TO. "
             "REGRA INVIOLÁVEL: Responda UNICAMENTE sobre este sistema, suas telas, regras de negócio (IPTU/ISS), "
@@ -135,13 +158,18 @@ def _consultar_llm_opcional(pergunta: str, ctx: dict[str, str]) -> str | None:
             "- Regra RNF01: Beneficiários do IPTU Social (LC nº 285/2013, art. 20, II) são 100% excluídos da cobrança preditiva.\n"
             "- LGPD: Art. 20 (explicabilidade via SHAP) e Art. 37 (trilha de auditoria encadeada SHA-256)."
         )
-        client = genai.Client(api_key=api_key)
+        client = genai.Client(api_key=str(api_key).strip().strip('"').strip("'"))
         resp = client.models.generate_content(
-            model="gemini-2.5-flash",
+            model="gemini-3.5-flash-lite",
             contents=f"{prompt_sistema}\n\nPergunta do analista: {pergunta}",
         )
-        return resp.text if resp and resp.text else None
-    except Exception:
+        if resp and resp.text:
+            st.session_state["_status_llm"] = "Conectado ao Gemini 3.5 Flash Lite"
+            return resp.text
+        st.session_state["_status_llm"] = "Gemini retornou resposta vazia."
+        return None
+    except Exception as erro:
+        st.session_state["_status_llm"] = f"Erro na chamada do Gemini: {erro}"
         return None
 
 
@@ -255,6 +283,9 @@ def renderizar_aba_assistente(
         "Tire dúvidas sobre regras de negócio (IPTU/ISS, RNF01), métricas do modelo, LGPD, "
         "perfis de acesso ou os indicadores da carteira filtrada. Perguntas fora do sistema são bloqueadas."
     )
+
+    if "_status_llm" in st.session_state:
+        st.caption(f"Status do motor de IA: `{st.session_state['_status_llm']}`")
 
     if "mensagens_assistente" not in st.session_state:
         st.session_state["mensagens_assistente"] = [
