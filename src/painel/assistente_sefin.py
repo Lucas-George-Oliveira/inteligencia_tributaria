@@ -116,8 +116,16 @@ def _construir_resumo_contexto(df: pd.DataFrame, meta: dict[str, Any]) -> dict[s
 RAIZ_PROJETO = Path(__file__).resolve().parents[2]
 
 
+MODELOS_GEMINI_PRIORIDADE = [
+    "gemini-3.5-flash-lite",
+    "gemini-3.5-flash",
+    "gemini-3-flash-preview",
+    "gemini-2.5-flash-lite",
+]
+
+
 def _consultar_llm_opcional(pergunta: str, ctx: dict[str, str]) -> str | None:
-    """Usa Gemini se GEMINI_API_KEY estiver configurada; registra diagnóstico em caso de falha."""
+    """Usa Gemini com failover automático entre modelos; recorre ao motor local se todos falharem."""
     try:
         from dotenv import load_dotenv  # type: ignore
 
@@ -143,34 +151,46 @@ def _consultar_llm_opcional(pergunta: str, ctx: dict[str, str]) -> str | None:
         st.session_state["_status_llm"] = "Pacote 'google-genai' não instalado neste ambiente Python (.venv)."
         return None
 
-    try:
-        prompt_sistema = (
-            "Você é o Assistente Institucional do Sistema de Inteligência Tributária da Sefin Palmas/TO. "
-            "REGRA INVIOLÁVEL: Responda UNICAMENTE sobre este sistema, suas telas, regras de negócio (IPTU/ISS), "
-            "métricas do modelo preditivo, LGPD, proteção RNF01 (IPTU Social) e os indicadores da carteira abaixo. "
-            "Se o usuário perguntar qualquer coisa fora do sistema, recuse educadamente em 2 linhas.\n\n"
-            f"DADOS ATUAIS DO SISTEMA:\n"
-            f"- Modelo campeão: {ctx['modelo_campeao']} (Limiar: {ctx['limiar']}, ROC AUC: {ctx['roc_auc']}, "
-            f"Recall: {ctx['recall']}, Precisão: {ctx['precisao']}, F1: {ctx['f1']})\n"
-            f"- Carteira filtrada atual: {ctx['qtd_contribuintes']} contribuintes, Dívida total: {ctx['divida_total']}, "
-            f"Retorno esperado: {ctx['retorno_total']}, Score médio: {ctx['score_medio']}/1000\n"
-            f"- Setor de maior risco previsto no filtro: {ctx['setor_critico']} ({ctx['prob_critica']})\n"
-            "- Regra RNF01: Beneficiários do IPTU Social (LC nº 285/2013, art. 20, II) são 100% excluídos da cobrança preditiva.\n"
-            "- LGPD: Art. 20 (explicabilidade via SHAP) e Art. 37 (trilha de auditoria encadeada SHA-256)."
-        )
-        client = genai.Client(api_key=str(api_key).strip().strip('"').strip("'"))
-        resp = client.models.generate_content(
-            model="gemini-3.5-flash-lite",
-            contents=f"{prompt_sistema}\n\nPergunta do analista: {pergunta}",
-        )
-        if resp and resp.text:
-            st.session_state["_status_llm"] = "Conectado ao Gemini 3.5 Flash Lite"
-            return resp.text
-        st.session_state["_status_llm"] = "Gemini retornou resposta vazia."
-        return None
-    except Exception as erro:
-        st.session_state["_status_llm"] = f"Erro na chamada do Gemini: {erro}"
-        return None
+    prompt_sistema = (
+        "Você é o Assistente Institucional do Sistema de Inteligência Tributária da Sefin Palmas/TO. "
+        "REGRA INVIOLÁVEL: Responda UNICAMENTE sobre este sistema, suas telas, regras de negócio (IPTU/ISS), "
+        "métricas do modelo preditivo, LGPD, proteção RNF01 (IPTU Social) e os indicadores da carteira abaixo. "
+        "Você pode explicar coisas relacionadas a esses tópicos, por exemplo: a diferença entre as métricas, "
+        "como os indicadores são calculados, ou quais são os critérios para classificação de risco, dentre outros. "
+        "Se o usuário perguntar qualquer coisa fora do sistema, recuse educadamente em 2 linhas.\n\n"
+        f"DADOS ATUAIS DO SISTEMA:\n"
+        f"- Modelo campeão: {ctx['modelo_campeao']} (Limiar: {ctx['limiar']}, ROC AUC: {ctx['roc_auc']}, "
+        f"Recall: {ctx['recall']}, Precisão: {ctx['precisao']}, F1: {ctx['f1']})\n"
+        f"- Carteira filtrada atual: {ctx['qtd_contribuintes']} contribuintes, Dívida total: {ctx['divida_total']}, "
+        f"Retorno esperado: {ctx['retorno_total']}, Score médio: {ctx['score_medio']}/1000\n"
+        f"- Setor de maior risco previsto no filtro: {ctx['setor_critico']} ({ctx['prob_critica']})\n"
+        "- Regra RNF01: Beneficiários do IPTU Social (LC nº 285/2013, art. 20, II) são 100% excluídos da cobrança preditiva.\n"
+        "- LGPD: Art. 20 (explicabilidade via SHAP) e Art. 37 (trilha de auditoria encadeada SHA-256)."
+    )
+
+    client = genai.Client(api_key=str(api_key).strip().strip('"').strip("'"))
+    ultimo_erro = ""
+
+    for modelo in MODELOS_GEMINI_PRIORIDADE:
+        try:
+            resp = client.models.generate_content(
+                model=modelo,
+                contents=f"{prompt_sistema}\n\nPergunta do analista: {pergunta}",
+            )
+            if resp and resp.text:
+                st.session_state["_status_llm"] = f"Conectado ao {modelo}"
+                return resp.text
+        except Exception as erro:
+            ultimo_erro = f"[{modelo}] {erro}"
+            msg_erro = str(erro)
+            # Pula para o próximo modelo se houver sobrecarga (503), cota (429) ou modelo indisponível (404)
+            if any(cod in msg_erro for cod in ("503", "UNAVAILABLE", "429", "RESOURCE_EXHAUSTED", "404", "NOT_FOUND")):
+                continue
+            # Interrompe imediatamente se for erro de chave inválida (400/401/403)
+            break
+
+    st.session_state["_status_llm"] = f"Motor local ativo (instabilidade temporária na API: {ultimo_erro})"
+    return None
 
 
 def responder_duvida_sistema(
