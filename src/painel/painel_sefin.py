@@ -24,6 +24,8 @@ import numpy as np
 import pandas as pd
 import streamlit as st
 
+from src.painel.consulta_vinculos import renderizar_aba_consulta_vinculos
+
 
 RAIZ = Path(__file__).resolve().parents[2]
 if str(RAIZ) not in sys.path:  # permite importar src.* rodando via "streamlit run"
@@ -255,12 +257,13 @@ def main():
     )
     c4.metric("Score médio", f"{df['score_recuperabilidade'].mean():.0f} / 1000")
 
-    aba_rank, aba_mapa, aba_proj, aba_sim, aba_met, aba_auditoria, aba_assistente = st.tabs(
+    aba_rank, aba_mapa, aba_proj, aba_sim, aba_vinculos, aba_met, aba_auditoria, aba_assistente = st.tabs(
         [
             "🏆 Ranking",
             "🗺️ Mapa por setor",
             "💰 Projeção de arrecadação",
             "🧮 Simulador",
+            "🔍 Consulta & Vínculos",
             "📈 Métricas do modelo",
             "🛡️ Histórico & Auditoria",
             "🤖 Assistente Sefin",
@@ -571,6 +574,10 @@ def main():
                             )
                             st.success("Análise registrada na trilha de auditoria da Sefin.")
 
+    # ---- 4B. Consulta Hash O(1) e Vínculos via Grafo -----------------------
+    with aba_vinculos:
+        renderizar_aba_consulta_vinculos(carteira=carteira, usuario=usuario_logado)
+    
     # ---- 5. Métricas ------------------------------------------------------
     with aba_met:
         st.subheader(f"Modelo campeão: {meta.get('modelo_campeao', '—')}")
