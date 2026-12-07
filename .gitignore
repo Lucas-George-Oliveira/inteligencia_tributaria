@@ -5,8 +5,16 @@ __pycache__/
 .pytest_cache/
 data/bruto/ibge/
 data/bruto/ibge/
+data/auditoria_sefin.db
+.env
 
 # Sprint 4 - arquivos gerados pelos experimentos
 data/tratado/
 models/*.joblib
 !models/*.joblib
+
+# === Artefatos sintéticos e figuras versionadas do portfólio (Sprint 5 - E4) ===
+!docs/figuras/
+!docs/figuras/*.png
+!data/bruto/carteira_contribuintes_sintetica.csv
+!data/processado/carteira_teste_escorada.csv
